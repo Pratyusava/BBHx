@@ -101,6 +101,17 @@ d_Gslr_holder d_EvaluateGslr(double t, double f, cmplx *H, double *k, int respon
     p3L[1] = tmp.y;
     p3L[2] = tmp.z;
 
+    // Spacecraft positions relative to the constellation centre p0 (computed from the same orbits in
+    // d_JustLISAFDresponseTDI). The LISA-SSB delay enters once, through phaseRdelay = 2 pi f k.p0 / c,
+    // which response_modes adds to the waveform phase. With absolute positions the link phases carried
+    // the delay a second time (lisa-mbhb-ew fix, 2026-11-30; checked against LAT pyResponseTDI).
+    for (int i = 0; i < 3; i++)
+    {
+        p1L[i] -= p0[i];
+        p2L[i] -= p0[i];
+        p3L[i] -= p0[i];
+    }
+
     // n1
     // TODO: need to check this
     tmp = orbits->get_normal_unit_vec(t, 12);
@@ -282,16 +293,14 @@ d_transferL_holder d_JustLISAFDresponseTDI(cmplx *H, double f, double t, double 
     kvec[1] = -cos(beta) * sin(lam);
     kvec[2] = -sin(beta);
 
-    // funcp0
-    // TODO: fix
-    double alpha = Omega0 * t;
-    double c = cos(alpha);
-    double s = sin(alpha);
-    double a = AU_SI;
-
-    p0[0] = a * c;
-    p0[1] = a * s;
-    p0[2] = 0. * t;
+    // Constellation centre: mean of the three spacecraft positions from the orbits (was an analytic
+    // circular orbit, Omega0 * t at 1 AU, which only matches equal-arm orbits).
+    Vec sc1 = orbits->get_pos(t, 1);
+    Vec sc2 = orbits->get_pos(t, 2);
+    Vec sc3 = orbits->get_pos(t, 3);
+    p0[0] = (sc1.x + sc2.x + sc3.x) / 3.;
+    p0[1] = (sc1.y + sc2.y + sc3.y) / 3.;
+    p0[2] = (sc1.z + sc2.z + sc3.z) / 3.;
 
     // dot kvec with p0
     double kR = d_dot_product_1d(kvec, p0);
@@ -375,11 +384,9 @@ void response_modes(double *phases, double *response_out, int binNum, int mode_i
         double phase_change = transferL.phaseRdelay;
 
         // adjust phase
-        // TODO(2026-10-12): phaseRdelay is already applied to Tslr above as
-        // exp(-i phaseRdelay); adding it to the phase here too makes the
-        // merger arrival time NOT track the sky at fixed t_ref (see the TODO
-        // in BBHWaveformFD.__call__, waveformbuild.py). Resolve the intended
-        // orbital-delay convention.
+        // The LISA-SSB delay enters only here: factorcexp0 and exp(-i phaseRdelay)
+        // cancel in Tslr, and the link phases use positions relative to p0
+        // (fix of the 2026-10-12 TODO: absolute positions put the delay in twice).
         phases[mode_index] += phase_change;
     }
 }
