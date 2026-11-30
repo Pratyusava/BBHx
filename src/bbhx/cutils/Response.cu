@@ -112,9 +112,11 @@ d_Gslr_holder d_EvaluateGslr(double t, double f, cmplx *H, double *k, int respon
         p3L[i] -= p0[i];
     }
 
+    // Arm unit vectors as in v1.0.x: n1 from spacecraft 2 to 3, n2 from 3 to 1, n3 from 1 to 2. In the
+    // orbits' link convention (link ij: received by i, emitted by j) these are links 32, 13 and 21
+    // (were 12, 23, 31: cyclically shifted and reversed; lisa-mbhb-ew fix, checked against pyResponseTDI).
     // n1
-    // TODO: need to check this
-    tmp = orbits->get_normal_unit_vec(t, 12);
+    tmp = orbits->get_normal_unit_vec(t, 32);
     n[0] = tmp.x;
     n[1] = tmp.y;
     n[2] = tmp.z;
@@ -123,7 +125,7 @@ d_Gslr_holder d_EvaluateGslr(double t, double f, cmplx *H, double *k, int respon
     cmplx n1Hn1 = d_vec_H_vec_product(n, H, n); // np.dot(n1, np.dot(H, n1))
 
     // n2
-    tmp = orbits->get_normal_unit_vec(t, 23);
+    tmp = orbits->get_normal_unit_vec(t, 13);
     n[0] = tmp.x;
     n[1] = tmp.y;
     n[2] = tmp.z;
@@ -135,7 +137,7 @@ d_Gslr_holder d_EvaluateGslr(double t, double f, cmplx *H, double *k, int respon
     cmplx n2Hn2 = d_vec_H_vec_product(n, H, n); // np.dot(n1, np.dot(H, n1))
 
     // n3
-    tmp = orbits->get_normal_unit_vec(t, 31);
+    tmp = orbits->get_normal_unit_vec(t, 21);
     n[0] = tmp.x;
     n[1] = tmp.y;
     n[2] = tmp.z;
